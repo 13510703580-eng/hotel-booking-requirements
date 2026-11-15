@@ -409,6 +409,8 @@ $ python3 -m pytest tests -q
 \caption{pytest 运行结果：68 个用例全部通过}
 \end{figure}
 
+除了按模块组织的单元测试，仓库另有一个按需求条目组织的验收脚本 \texttt{scripts/}\allowbreak\texttt{verify\_requirements.py}。它对 REQ-001 至 REQ-021 各构造一个场景：第 17 条先灌入一万行库存再测 100 次查询的 P95，第 18 条连续抢最后一间，第 13 条模拟页面停留在旧状态后再次操作。脚本逐条打印结果与证据，最后给出 21/21 的结论，主要用于自查与现场演示，操作步骤与交互式手工点验的完整路径写在 \texttt{docs/手动验证.md}。
+
 \subsection{风格检查}
 
 Google Python 风格的主要约束是 80 列行宽、完整的模块与函数文档字符串、清晰的命名、必要的类型注解。用 pylint 检测，配置写在 \texttt{pylintrc} 中，最终评分 10.00/10。
