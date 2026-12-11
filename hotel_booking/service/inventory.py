@@ -69,15 +69,18 @@ class InventoryService:
             )
         rules.validate_price(price_cents)
         room, hotel_id = self._require_own_room(operator, room_type_id)
-        item = entities.DailyInventory(
-            room_type_id=room_type_id,
-            stay_date=stay_date,
-            total_rooms=total_rooms,
-            available_rooms=total_rooms,
-            price_cents=price_cents,
-            stopped=stopped,
-        )
         with self._db.transaction() as conn:
+            available = self._available_after_reset(
+                conn, room_type_id, stay_date, total_rooms
+            )
+            item = entities.DailyInventory(
+                room_type_id=room_type_id,
+                stay_date=stay_date,
+                total_rooms=total_rooms,
+                available_rooms=available,
+                price_cents=price_cents,
+                stopped=stopped,
+            )
             InventoryRepository.upsert(conn, item)
             self._logs.write(
                 conn,
@@ -123,7 +126,9 @@ class InventoryService:
                         room_type_id=room_type_id,
                         stay_date=day,
                         total_rooms=total_rooms,
-                        available_rooms=total_rooms,
+                        available_rooms=self._available_after_reset(
+                            conn, room_type_id, day, total_rooms
+                        ),
                         price_cents=price_cents,
                         stopped=stopped,
                     ),
@@ -246,6 +251,25 @@ class InventoryService:
             return InventoryRepository.list_range(
                 conn, room_type_id, check_in, check_out
             )
+
+    @staticmethod
+    def _available_after_reset(
+        conn,
+        room_type_id: str,
+        stay_date: datetime.date,
+        total_rooms: int,
+    ) -> int:
+        """Rooms left after re-setting the total of one date.
+
+        Rooms already sold stay sold: the new available count is the new
+        total minus what the existing row has handed out, so re-setting
+        the stock can never hand the same room out twice (REQ-018).
+        """
+        row = InventoryRepository.get(conn, room_type_id, stay_date)
+        if row is None:
+            return total_rooms
+        sold = max(row.total_rooms - row.available_rooms, 0)
+        return max(total_rooms - sold, 0)
 
     def _require_own_room(
         self, operator: Session, room_type_id: str

@@ -1,0 +1,5 @@
+# The application itself needs nothing but the standard library.
+# This file lists the tools used by the test and analysis steps of CI.
+pytest>=8
+pytest-cov>=5
+pylint>=3

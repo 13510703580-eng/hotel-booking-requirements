@@ -1,0 +1,49 @@
+# Continuous integration of the hotel booking system (experiment 4).
+#
+# Every push to main and every pull request against main runs the whole
+# unit and integration suite, then the style check.  The application has
+# no third-party runtime dependency, so only the test tools are installed.
+name: Python Project CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 第一步：检出代码库
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 第二步：设置 Python 环境
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 第三步：安装测试依赖
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 第四步：运行全部单元与集成测试
+      - name: Run tests with pytest
+        run: python -m pytest tests -q
+
+      # 第五步：统计覆盖率（预订子功能需达到 80% 以上）
+      - name: Measure coverage
+        run: python -m pytest tests -q --cov=hotel_booking --cov-report=term
+
+      # 第六步：Google Python 风格检查
+      - name: Lint with pylint
+        run: python -m pylint hotel_booking --rcfile=pylintrc
+
+      # 第七步：编译检查，确认所有模块可被导入
+      - name: Compile check
+        run: python -m compileall -q hotel_booking tests

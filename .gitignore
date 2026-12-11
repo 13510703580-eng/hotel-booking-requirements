@@ -12,3 +12,8 @@ dist/
 *.log
 *.out
 *.toc
+
+# coverage data
+.coverage
+coverage.xml
+htmlcov/

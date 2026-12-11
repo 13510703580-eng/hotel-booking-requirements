@@ -97,3 +97,29 @@ def test_customer_cannot_change_stock(app, customer, today):
             customer, "R1001", today + datetime.timedelta(days=1), 6, 42800
         )
     assert info.value.code is ErrorCode.FORBIDDEN
+
+
+def test_reset_keeps_sold_rooms(app, staff, customer, today):
+    """Re-setting the total must not hand a sold room out again (R1)."""
+    day = today + datetime.timedelta(days=4)
+    app.inventory.set_daily_inventory(staff, "R1001", day, 6, 42800)
+    app.booking.create(
+        customer, "R1001", day, day + datetime.timedelta(days=1), 2, "sold"
+    )
+    assert app.inventory.stock_of("R1001", day).available_rooms == 4
+
+    app.inventory.set_daily_inventory(staff, "R1001", day, 6, 42800)
+    assert app.inventory.stock_of("R1001", day).available_rooms == 4
+
+    app.inventory.set_daily_inventory(staff, "R1001", day, 3, 42800)
+    assert app.inventory.stock_of("R1001", day).available_rooms == 1
+
+
+def test_bulk_set_keeps_sold_rooms(app, staff, customer, today):
+    """The same rule holds when a whole range is re-set."""
+    start = today + datetime.timedelta(days=5)
+    end = start + datetime.timedelta(days=2)
+    app.booking.create(customer, "R1002", start, end, 1, "sold-range")
+    app.inventory.bulk_set(staff, "R1002", start, end, 6, 51600)
+    rows = app.inventory.range_stock("R1002", start, end)
+    assert [row.available_rooms for row in rows] == [5, 5]
